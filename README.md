@@ -2,7 +2,7 @@
 
 A small web app that translates between English and Hebrew, built as a hands-on learning project with AI assistance (Claude).
 
-**Live demo:** https://YOUR-GITHUB-USERNAME.github.io/hebrew-translator/
+**Live demo:** https://michael-ungar.github.io/hebrew-translator/
 
 > ## ⚠️ Disclaimer
 > This is a **proof of concept**, not a production service.
