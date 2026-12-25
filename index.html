@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>English and Hebrew Translator</title>
+<meta name="description" content="Two-way English and Hebrew translator with optional nikud, voice input, read-aloud and picture translation. Built with AI assistance.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf8f4;--card:#fff;--text:#1d1b18;--muted:#6b665e;--accent:#1f5fbf;--accent-text:#fff;--border:#ddd6c9;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#171613;--card:#23211d;--text:#f1ede5;--muted:#a39d91;--accent:#6aa3ff;--accent-text:#10213d;--border:#3a3731}}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:0 0 12px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{flex:1;background:transparent;color:var(--accent)}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-text)}
+p.sub{color:var(--muted);margin:0 0 12px}
+textarea{width:100%;box-sizing:border-box;min-height:100px;padding:12px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:12px;resize:vertical}
+textarea.rtl{direction:rtl;text-align:right;font-size:1.4rem}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+label{display:flex;gap:8px;align-items:center;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px}
+button{font:inherit;padding:12px 20px;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-text);cursor:pointer}
+button.alt{background:transparent;color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+.out{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:8px;display:none}
+#he{font-size:2rem;line-height:1.6;direction:rtl;text-align:right;font-family:"Frank Ruhl Libre","SBL Hebrew","Times New Roman",serif;word-break:break-word}
+.heSrc{direction:rtl;text-align:right;font-size:1.5rem;line-height:1.6;color:var(--muted);margin-bottom:8px;font-family:"Frank Ruhl Libre","SBL Hebrew","Times New Roman",serif}
+#enOut{font-size:1.4rem;line-height:1.5}
+.msg{color:var(--muted);font-size:.9rem;margin-top:10px}
+#preview{max-width:100%;max-height:260px;border-radius:12px;border:1px solid var(--border);display:none;margin-top:8px}
+.hint{color:var(--muted);font-size:.9rem;margin:6px 0 0}
+hr{border:0;border-top:1px solid var(--border);margin:20px 0}
+h2{font-size:1.1rem;margin:0 0 8px}
+footer{color:var(--muted);font-size:.8rem;margin-top:28px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>English ⇄ Hebrew</h1>
+<div class="tabs" role="tablist">
+  <button id="tabEH" role="tab" aria-selected="true">English → Hebrew</button>
+  <button id="tabHE" role="tab" aria-selected="false">Hebrew → English</button>
+</div>
+
+<!-- ============ English -> Hebrew ============ -->
+<section id="paneEH">
+<p class="sub">Type or speak a word or sentence in English, then tap Translate to see it in Hebrew.</p>
+<textarea id="en" maxlength="500" placeholder="Type English here, e.g. Good morning, how are you?"></textarea>
+<div class="row"><label><input type="checkbox" id="nik"> Show nikud (vowel marks)</label></div>
+<div class="row"><label><input type="checkbox" id="auto"> Read the Hebrew aloud automatically</label></div>
+<div class="row">
+  <button id="mic" class="alt">🎤 Speak and Translate</button>
+  <button id="go">Translate</button>
+  <button id="say" class="alt" disabled>🔊 Hear Hebrew</button>
+</div>
+<div id="out" class="out"><div id="he" lang="he"></div></div>
+<div id="msg" class="msg" role="status"></div>
+</section>
+
+<!-- ============ Hebrew -> English ============ -->
+<section id="paneHE" hidden>
+<p class="sub">Record up to 30 seconds of spoken Hebrew, type Hebrew, or add a picture that has Hebrew words.</p>
+<div class="row"><label><input type="checkbox" id="hAuto"> Read the English aloud automatically</label></div>
+
+<h2>🎙 Spoken Hebrew</h2>
+<div class="row"><button id="hMic" class="alt">🎙 Record and Translate (max 30 s)</button></div>
+<p class="hint">Records live from your microphone and stops by itself at 30 seconds.</p>
+<textarea id="hText" class="rtl" lang="he" dir="rtl" maxlength="500" placeholder="The Hebrew will appear here. You can also type or paste Hebrew."></textarea>
+<div class="row"><button id="hGo">Translate to English</button></div>
+
+<hr>
+<h2>📷 Picture with Hebrew</h2>
+<div class="row">
+  <input id="pic" type="file" accept="image/*" hidden>
+  <button id="picBtn" class="alt">Choose or take a picture</button>
+  <button id="picGo" disabled>Read and translate</button>
+</div>
+<img id="preview" alt="Selected picture">
+
+<div id="hOut" class="out">
+  <div id="heSrc" class="heSrc" lang="he"></div>
+  <div id="enOut"></div>
+  <div class="row"><button id="hSay" class="alt">🔊 Hear English</button></div>
+</div>
+<div id="hMsg" class="msg" role="status"></div>
+</section>
+
+<footer>Free demo with daily usage limits. Translations are produced by AI and may contain mistakes, especially nikud and handwriting. Text and pictures you submit are sent to Claude (Anthropic) to be translated.</footer>
+</main>
+
+<script>
+// >>> Put your Cloudflare Worker address here (see README, step 3) <<<
+const API_URL = "https://hebrew-translator-api.ungarmichael1.workers.dev";
+
+const $ = id => document.getElementById(id);
+
+/* ---------- tabs ---------- */
+function showTab(which) {
+  const eh = which === "EH";
+  $("paneEH").hidden = !eh; $("paneHE").hidden = eh;
+  $("tabEH").setAttribute("aria-selected", eh); $("tabHE").setAttribute("aria-selected", !eh);
+}
+$("tabEH").onclick = () => showTab("EH");
+$("tabHE").onclick = () => showTab("HE");
+
+/* ---------- talking to the server ---------- */
+async function callApi(payload) {
+  if (API_URL.includes("YOUR-WORKER-NAME")) throw { code: "not_configured" };
+  let r;
+  try {
+    r = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  } catch (e) { throw { code: "network" }; }
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  if (!r.ok) throw { code: r.status === 429 ? "limit" : "error", message: data.error };
+  return data;
+}
+function errText(e) {
+  if (e.code === "not_configured") return "This page isn't connected to its translation service yet. See the README.";
+  if (e.code === "network") return "Couldn't reach the translation service. Check your connection and try again.";
+  if (e.code === "limit") return e.message || "The demo's daily limit has been reached. Please try again tomorrow.";
+  return e.message || "Sorry, the translation failed. Please try again.";
+}
+
+/* ---------- speaking (text-to-speech built into the device) ---------- */
+function speak(text, lang, voicePrefix, noVoiceMsg, setter) {
+  if (!("speechSynthesis" in window)) { setter("This browser can't speak aloud."); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang; u.rate = 0.9;
+  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(voicePrefix));
+  if (v) u.voice = v; else if (noVoiceMsg) setter(noVoiceMsg);
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function primeSpeech() { // unlocks audio on iPhone when the tap that starts a translation is also what later triggers speech
+  if ("speechSynthesis" in window) { const p = new SpeechSynthesisUtterance(" "); p.volume = 0; speechSynthesis.speak(p); }
+}
+
+/* ---------- listening (speech recognition built into the browser) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, timer = null, tick = null;
+function startListening({ el, lang, maxSec, onTick, onEnd, onError }) {
+  if (!SR) { onError("Voice input isn't supported in this browser. Try Chrome, Edge or Safari."); return false; }
+  const base = el.value.trim() ? el.value.trim() + " " : "";
+  let ended = false, failed = false;
+  const r = new SR();
+  r.lang = lang; r.interimResults = true; r.continuous = true;
+  r.onresult = e => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; el.value = base + t; };
+  r.onerror = e => {
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    failed = true;
+    onError(e.error === "not-allowed" ? "Microphone permission was declined." : "Voice input had a problem. Please try again.");
+  };
+  r.onend = () => { if (ended) return; ended = true; clearTimeout(timer); clearInterval(tick); rec = null; onEnd(failed); };
+  try { r.start(); } catch (e) { onError("Couldn't start listening. Please try again."); return false; }
+  rec = r;
+  if (maxSec) {
+    let left = maxSec; onTick(left);
+    tick = setInterval(() => onTick(--left), 1000);
+    timer = setTimeout(stopListening, maxSec * 1000);
+  }
+  return true;
+}
+function stopListening() { try { rec && rec.stop(); } catch (e) {} }
+
+/* ---------- English -> Hebrew ---------- */
+let plain = "", pointed = "";
+const setMsg = t => { $("msg").textContent = t || ""; };
+function show() { $("he").textContent = $("nik").checked ? (pointed || plain) : plain; }
+$("nik").addEventListener("change", show);
+
+$("go").addEventListener("click", async () => {
+  const text = $("en").value.trim();
+  if (!text) { setMsg("Please type something first."); return; }
+  $("go").disabled = true; setMsg("Translating…");
+  if ($("auto").checked) primeSpeech();
+  try {
+    const r = await callApi({ mode: "en2he", text });
+    plain = r.hebrew || ""; pointed = r.nikud || "";
+    $("out").style.display = "block"; show();
+    $("say").disabled = !plain; setMsg("");
+    if ($("auto").checked && plain) $("say").click();
+  } catch (e) { setMsg(errText(e)); }
+  finally { $("go").disabled = false; }
+});
+
+$("say").addEventListener("click", () => speak(plain, "he-IL", "he",
+  "No Hebrew voice found on this device, so it may not play. iPhone: Settings > Accessibility > Spoken Content > Voices > Hebrew. Windows: Settings > Time & Language > Language & region > add Hebrew with Text-to-speech.",
+  setMsg));
+
+$("mic").addEventListener("click", () => {
+  if (rec) { stopListening(); return; }
+  setMsg("");
+  const ok = startListening({
+    el: $("en"), lang: "en-US", maxSec: 0, onTick: () => {}, onError: setMsg,
+    onEnd: failed => {
+      $("mic").textContent = "🎤 Speak and Translate";
+      if (failed) return;
+      if ($("en").value.trim()) $("go").click(); else setMsg("I didn't hear anything. Please try again.");
+    },
+  });
+  if (ok) $("mic").textContent = "⏹ Stop and Translate";
+});
+
+/* ---------- Hebrew -> English ---------- */
+const setHMsg = t => { $("hMsg").textContent = t || ""; };
+function showHResult(src, eng) {
+  $("heSrc").textContent = src || "";
+  $("enOut").textContent = eng || "";
+  $("hOut").style.display = "block";
+  if ($("hAuto").checked && eng) speak(eng, "en-US", "en", "", setHMsg);
+}
+$("hSay").addEventListener("click", () => { const t = $("enOut").textContent; if (t) speak(t, "en-US", "en", "", setHMsg); });
+
+$("hGo").addEventListener("click", async () => {
+  const text = $("hText").value.trim();
+  if (!text) { setHMsg("Record or type some Hebrew first."); return; }
+  $("hGo").disabled = true; setHMsg("Translating…");
+  if ($("hAuto").checked) primeSpeech();
+  try { const r = await callApi({ mode: "he2en", text }); showHResult(r.hebrew || text, r.english); setHMsg(""); }
+  catch (e) { setHMsg(errText(e)); }
+  finally { $("hGo").disabled = false; }
+});
+
+$("hMic").addEventListener("click", () => {
+  if (rec) { stopListening(); return; }
+  setHMsg("");
+  const ok = startListening({
+    el: $("hText"), lang: "he-IL", maxSec: 30, onError: setHMsg,
+    onTick: left => { $("hMic").textContent = "⏹ Stop and Translate (" + left + ")"; },
+    onEnd: failed => {
+      $("hMic").textContent = "🎙 Record and Translate (max 30 s)";
+      if (failed) return;
+      if ($("hText").value.trim()) $("hGo").click(); else setHMsg("I didn't hear anything. Please try again.");
+    },
+  });
+  if (ok) $("hMic").textContent = "⏹ Stop and Translate (30)";
+});
+
+/* ---------- picture ---------- */
+let picFile = null;
+$("picBtn").addEventListener("click", () => $("pic").click());
+$("pic").addEventListener("change", () => {
+  picFile = $("pic").files[0] || null;
+  if (picFile) { $("preview").src = URL.createObjectURL(picFile); $("preview").style.display = "block"; }
+  $("picGo").disabled = !picFile; setHMsg("");
+});
+
+// Shrinks the picture and converts it to JPEG so it uploads quickly and stays within the size limit.
+function toJpegBase64(file, maxDim = 1600) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("unreadable")); };
+    img.src = url;
+  });
+}
+
+$("picGo").addEventListener("click", async () => {
+  if (!picFile) return;
+  $("picGo").disabled = true; setHMsg("Reading the picture…");
+  if ($("hAuto").checked) primeSpeech();
+  try {
+    const image = await toJpegBase64(picFile);
+    const r = await callApi({ mode: "image", image, mediaType: "image/jpeg" });
+    showHResult(r.hebrew, r.english); setHMsg("");
+  } catch (e) {
+    setHMsg(e && e.code ? errText(e) : "Couldn't open that picture. Please try a JPEG or PNG photo.");
+  } finally { $("picGo").disabled = false; }
+});
+</script>
+</body>
+</html>

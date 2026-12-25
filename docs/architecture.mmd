@@ -1,0 +1,15 @@
+flowchart LR
+  V["Visitor's browser<br/>(iPhone or desktop)"]
+  P["GitHub Pages<br/>index.html (static page)"]
+  W["Cloudflare Worker<br/>worker.js"]
+  K[("Cloudflare KV<br/>daily usage counters")]
+  C["Claude API<br/>(Anthropic)"]
+  B["Browser speech features<br/>voice input and read-aloud"]
+
+  P -- "1. loads page" --> V
+  V -- "2. text, Hebrew or picture<br/>(HTTPS POST, no key)" --> W
+  W -- "3. check allowed site<br/>and daily limits" --> K
+  W -- "4. fixed prompt + secret API key" --> C
+  C -- "5. translation (JSON)" --> W
+  W -- "6. Hebrew or English result" --> V
+  V <-. "audio is handled by the browser,<br/>never sent to this app's server" .-> B
